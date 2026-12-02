@@ -233,6 +233,20 @@ CVLM is built with a "Production-First" mindset regarding observability. Every q
 
 This detailed instrumentation serves as a foundation for any observability specialist to understand the internal decision-making of the RAG engine. While the current implementation persists raw data to PostgreSQL, the architecture is designed to eventually integrate with aggregated data analysis tools like **Datadog**, **LangSmith**, or **Honeycomb** for long-term trend analysis and anomaly detection.
 
+## Eval harness
+
+Offline gold-set runner for retrieval quality (and optional synthesis/judge). Gold cases live in `evals/gold/`; each run writes a JSON report under `evals/runs/` keyed by timestamp + git SHA, and prints Δ vs the previous run for the same gold set.
+
+```bash
+npm run eval:list-chunks   # print stable chunk metadata for labeling gold
+npm run eval:retrieval     # recall@k + intent only (cheap)
+npm run eval               # retrieve + synthesize + judge
+```
+
+Flags: `--gold <path>`, `--limit N`, `--skip-sync`, `--retrieval-only`.
+
+Gold expectations use metadata matchers (`section` / `company` / `contentIncludes`), not brittle DB ids. Seed set: `evals/gold/core-v1.json` (expand toward 30–50). Each run report includes per-case and summary **token totals** (prompt/completion by step: embedding, intent, synthesis, judge) when the provider returns `usageMetadata`. Unit tests for recall math: `tests/evalHarness.test.ts`.
+
 ## Usage Workflow
 
 1. **Start the server:** `npm run dev`

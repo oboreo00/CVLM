@@ -14,6 +14,9 @@ knowledge/persistent_cache.json
 scratch/
 .supabase/
 
+# Eval run history (regenerate with npm run eval); keep gold fixtures out of runs/
+evals/runs/*.json
+
 # Logs
 *.log
 npm-debug.log*

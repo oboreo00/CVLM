@@ -104,13 +104,14 @@ ${input.localAnswer}
   };
 }
 
-/** Runs shadow judge when enabled; returns telemetry fields and elapsed ms. */
-export async function runShadowAnswerJudgeIfEnabled(
+/** Always-on judge (eval harness). Returns decision + elapsed ms. */
+export async function runAnswerJudge(
   ai: LLMAdapter,
   input: AnswerJudgeInput,
   heuristicKeptLocal: boolean,
+  mode: typeof JUDGE_MODES.SHADOW | typeof JUDGE_MODES.LIVE = JUDGE_MODES.SHADOW,
 ): Promise<{ decision: JudgeTelemetryDecision | undefined; durationMs: number }> {
-  if (!isAnswerJudgeShadowEnabled() || !input.localAnswer.trim()) {
+  if (!input.localAnswer.trim()) {
     return { decision: undefined, durationMs: 0 };
   }
 
@@ -119,7 +120,7 @@ export async function runShadowAnswerJudgeIfEnabled(
     const { result, usage } = await classifyAnswerWithLlm(ai, input);
     const durationMs = Math.round(performance.now() - start);
     if (!result) {
-      console.warn("[AnswerJudge] Shadow judge parse failed");
+      console.warn("[AnswerJudge] parse failed");
       return { decision: undefined, durationMs };
     }
 
@@ -127,7 +128,7 @@ export async function runShadowAnswerJudgeIfEnabled(
       verdict: result.verdict,
       confidence: result.confidence,
       rationale: result.rationale,
-      mode: JUDGE_MODES.SHADOW,
+      mode,
       disagreedWithHeuristic: judgeDisagreesWithHeuristic(
         heuristicKeptLocal,
         result.verdict,
@@ -135,7 +136,7 @@ export async function runShadowAnswerJudgeIfEnabled(
       usage,
     };
 
-    console.log("[AnswerJudge] shadow", {
+    console.log("[AnswerJudge]", mode, {
       verdict: decision.verdict,
       disagreed: decision.disagreedWithHeuristic,
       keptLocal: heuristicKeptLocal,
@@ -143,7 +144,19 @@ export async function runShadowAnswerJudgeIfEnabled(
 
     return { decision, durationMs };
   } catch (err) {
-    console.error("[AnswerJudge] Shadow judge failed:", err);
+    console.error("[AnswerJudge] failed:", err);
     return { decision: undefined, durationMs: Math.round(performance.now() - start) };
   }
+}
+
+/** Runs shadow judge when enabled; returns telemetry fields and elapsed ms. */
+export async function runShadowAnswerJudgeIfEnabled(
+  ai: LLMAdapter,
+  input: AnswerJudgeInput,
+  heuristicKeptLocal: boolean,
+): Promise<{ decision: JudgeTelemetryDecision | undefined; durationMs: number }> {
+  if (!isAnswerJudgeShadowEnabled()) {
+    return { decision: undefined, durationMs: 0 };
+  }
+  return runAnswerJudge(ai, input, heuristicKeptLocal, JUDGE_MODES.SHADOW);
 }
